@@ -558,9 +558,9 @@ func (d *Device) bt_bus_release() error {
 
 func (d *Device) bt_has_work() bool {
 	d.trace("bt_has_work:start")
-	intstat, _ := d.bp_read32(whd.SDIO_BASE_ADDRESS)
+	intstat, _ := d.bp_read32(whd.SDIO_INT_STATUS) // Already includes SDIO_BASE_ADDRESS.
 	if intstat&whd.I_HMB_FC_CHANGE != 0 {
-		d.bp_write32(whd.SDIO_BASE_ADDRESS+whd.SDIO_INT_STATUS, intstat&whd.I_HMB_FC_CHANGE)
+		d.bp_write32(whd.SDIO_INT_STATUS, intstat&whd.I_HMB_FC_CHANGE)
 		return true
 	}
 	return false
