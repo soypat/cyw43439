@@ -283,13 +283,16 @@ func (d *Device) bp_read(addr uint32, data []byte) (err error) {
 		// Calculate address and length of next write.
 		windowOffset := addr & whd.BACKPLANE_ADDR_MASK
 		windowRemaining := 0x8000 - windowOffset // windowsize - windowoffset
-		lenBytes := min(min(uint32(len(data)), maxTxSize), windowRemaining)
+		lenBytes := min(min(min(uint32(len(data)), maxTxSize), windowRemaining), bpPageRemaining(addr))
 
 		err = d.backplane_setwindow(addr)
 		if err != nil {
 			return err
 		}
-		cmd := cmd_word(false, true, FuncBackplane, windowOffset, lenBytes)
+		// Always use 32-bit backplane access over SPI, as the C driver does (cyw43_ll.c).
+		// Without the flag the chip moves the burst a byte at a time, which under
+		// heavy WLAN traffic can overflow its F1 FIFO and hang the backplane.
+		cmd := cmd_word(false, true, FuncBackplane, windowOffset|whd.SBSDIO_SB_ACCESS_2_4B_FLAG, lenBytes)
 
 		// round `buf` to word boundary, add one extra word for the response delay byte.
 		_, err = d.spi.cmd_read(cmd, buf[:(lenBytes+3)/4+1])
@@ -328,16 +331,18 @@ func (d *Device) bp_write(addr uint32, data []byte) (err error) {
 		// Calculate address and length of next write to ensure transfer doesn't cross a window boundary.
 		windowOffset := addr & whd.BACKPLANE_ADDR_MASK
 		windowRemaining := 0x8000 - windowOffset // windowsize - windowoffset
-		length := min(min(uint32(len(data)), maxTxSize), windowRemaining)
+		length := min(min(min(uint32(len(data)), maxTxSize), windowRemaining), bpPageRemaining(addr))
 		copy(buf8[:length], data[:length])
 
 		err = d.backplane_setwindow(addr)
 		if err != nil {
 			return err
 		}
-		cmd := cmd_word(true, true, FuncBackplane, windowOffset, length)
+		cmd := cmd_word(true, true, FuncBackplane, windowOffset|whd.SBSDIO_SB_ACCESS_2_4B_FLAG, length) // 32-bit access, see bp_read.
 
-		_, err = d.spi.cmd_write(cmd, buf[:(length+3)/4+1])
+		// Send exactly the words announced in the command. An extra word can
+		// overflow the chip's F1 FIFO while its backplane is busy.
+		_, err = d.spi.cmd_write(cmd, buf[:(length+3)/4])
 		addr += length
 		data = data[length:]
 	}
@@ -375,9 +380,7 @@ func (d *Device) backplane_readn(addr, size uint32) (uint32, error) {
 		return 0, err
 	}
 	addr &= whd.BACKPLANE_ADDR_MASK
-	if size == 4 {
-		addr |= 0x08000 // 32bit addr flag, a.k.a: whd.SBSDIO_SB_ACCESS_2_4B_FLAG
-	}
+	addr |= whd.SBSDIO_SB_ACCESS_2_4B_FLAG // Set for every access size over SPI, as the C driver does.
 	// cref: defer d.setBackplaneWindow(whd.CHIPCOMMON_BASE_ADDRESS)
 	return d.readn(FuncBackplane, addr, size)
 }
@@ -388,9 +391,7 @@ func (d *Device) backplane_writen(addr, val, size uint32) (err error) {
 		return err
 	}
 	addr &= whd.BACKPLANE_ADDR_MASK
-	if size == 4 {
-		addr |= 0x08000 // 32bit addr flag, a.k.a: whd.SBSDIO_SB_ACCESS_2_4B_FLAG
-	}
+	addr |= whd.SBSDIO_SB_ACCESS_2_4B_FLAG // Set for every access size over SPI, as the C driver does.
 	// cref: defer d.setBackplaneWindow(whd.CHIPCOMMON_BASE_ADDRESS)
 	return d.writen(FuncBackplane, addr, val, size)
 }
@@ -518,3 +519,8 @@ func unsafeAsSlice[F, T constraints.Unsigned](buf []F) []T {
 func cmd_word(write, autoInc bool, fn Function, addr uint32, sz uint32) uint32 {
 	return b2u32(write)<<31 | b2u32(autoInc)<<30 | uint32(fn)<<28 | (addr&0x1ffff)<<11 | sz
 }
+
+// bpPageRemaining returns the number of bytes from addr to the next 4KB boundary.
+// Backplane transfers must not cross one; the C driver (cybt_mem_read, cybt_mem_write)
+// splits transfers there too.
+func bpPageRemaining(addr uint32) uint32 { return 0x1000 - addr&0xFFF }
