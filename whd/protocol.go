@@ -388,7 +388,7 @@ func DecodeEventMessage(order binary.ByteOrder, buf []byte) (ev EventMessage) {
 func dtoh32(v uint32) uint32 {
 	switch runtime.GOARCH {
 	// Little endian architecture.
-	case "arm", "amd64":
+	case "arm", "amd64", "thumb":
 		return v
 
 	// Big endian architecture.
@@ -402,7 +402,7 @@ func dtoh32(v uint32) uint32 {
 func htod32(v uint32) uint32 {
 	switch runtime.GOARCH {
 	// Little endian architecture.
-	case "arm", "amd64":
+	case "arm", "amd64", "thumb":
 		return v
 
 	// Big endian architecture.
