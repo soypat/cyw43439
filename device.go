@@ -217,12 +217,13 @@ func (d *Device) Init(cfg Config) (err error) {
 
 	// "Set up the interrupt mask and enable interrupts"
 	d.debug("Init:intr-mask")
-	d.bp_write32(whd.SDIO_BASE_ADDRESS+whd.SDIO_INT_HOST_MASK, whd.I_HMB_SW_MASK)
+	// SDIO_INT_HOST_MASK already includes SDIO_BASE_ADDRESS.
+	d.bp_write32(whd.SDIO_INT_HOST_MASK, whd.I_HMB_SW_MASK)
 	if d.bt_mode_enabled() {
-		d.bp_write32(whd.SDIO_BASE_ADDRESS+whd.SDIO_INT_HOST_MASK, whd.I_HMB_FC_CHANGE)
+		d.bp_write32(whd.SDIO_INT_HOST_MASK, whd.I_HMB_FC_CHANGE)
 	}
 
-	d.write16(FuncBus, whd.SPI_INTERRUPT_ENABLE_REGISTER, whd.F2_PACKET_AVAILABLE)
+	d.write16(FuncBus, whd.SPI_INTERRUPT_ENABLE_REGISTER, defaultIrqEnable)
 
 	// ""Lower F2 Watermark to avoid DMA Hang in F2 when SD Clock is stopped.""
 	// "Sounds scary..."

@@ -219,6 +219,18 @@ const (
 	irqF3_INTR                 irqmask = 0x8000
 )
 
+const (
+	// defaultIrqEnable is the set of SPI interrupts enabled, as in Raspberry Pi's
+	// cyw43-driver (cyw43_ll.c) but without F1_INTR: Bluetooth is polled by this
+	// driver and that interrupt is never acknowledged, and an enabled interrupt
+	// left pending keeps the chip signalling on the data line it shares with the bus.
+	defaultIrqEnable = uint16(irqF2_F3_FIFO_RD_UNDERFLOW | irqF2_F3_FIFO_WR_OVERFLOW |
+		irqCOMMAND_ERROR | irqDATA_ERROR | irqF2_PACKET_AVAILABLE | irqF1_OVERFLOW)
+	// irqErrorBits are the latched SPI error interrupts, cleared by writing a 1.
+	irqErrorBits = uint16(irqDATA_UNAVAILABLE | irqF2_F3_FIFO_RD_UNDERFLOW | irqF2_F3_FIFO_WR_OVERFLOW |
+		irqCOMMAND_ERROR | irqDATA_ERROR | irqF1_OVERFLOW)
+)
+
 // https://github.com/embassy-rs/embassy/blob/26870082427b64d3ca42691c55a2cded5eadc548/cyw43/src/lib.rs#L153
 type powerManagementMode uint8
 
