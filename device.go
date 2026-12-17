@@ -83,6 +83,8 @@ type Device struct {
 	_sendIoctlBuf [2048 / 4]uint32 // _sendIoctlBuf used only in sendIoctl and tx.
 	_iovarBuf     [2048 / 4]uint32 // _iovarBuf used in get_iovar*, set_iovar* and write_backplane calls.
 	_rxBuf        [2048 / 4]uint32 // Used in check_status->rx calls and handle_irq.
+	// _bpReadBuf is used in bp_read. A local buffer there escapes to the heap.
+	_bpReadBuf [whd.BUS_SPI_MAX_BACKPLANE_TRANSFER_SIZE/4 + 1]uint32
 	// We define headers in the Device struct to alleviate stack growth. Also used along with _sendIoctlBuf
 	lastSDPCMHeader whd.SDPCMHeader
 	auxCDCHeader    whd.CDCHeader

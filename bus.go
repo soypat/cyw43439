@@ -277,8 +277,8 @@ func (d *Device) bp_read(addr uint32, data []byte) (err error) {
 	const maxTxSize = whd.BUS_SPI_MAX_BACKPLANE_TRANSFER_SIZE
 	alignedLen := alignup(uint32(len(data)), 4)
 	data = data[:alignedLen]
-	var buf [maxTxSize/4 + 1]uint32 // TODO: heapalloc replace.
-	buf8 := unsafeAsSlice[uint32, byte](buf[:])
+	buf := d._bpReadBuf[:]
+	buf8 := unsafeAsSlice[uint32, byte](buf)
 	for len(data) > 0 {
 		// Calculate address and length of next write.
 		windowOffset := addr & whd.BACKPLANE_ADDR_MASK
