@@ -123,14 +123,10 @@ func (d *Device) initBus(mode opMode) (err error) {
 	const irqclr = irqDATA_UNAVAILABLE | irqCOMMAND_ERROR | irqDATA_ERROR | irqF1_OVERFLOW
 	d.write8(FuncBus, whd.SPI_INTERRUPT_REGISTER, uint8(irqclr))
 
-	// Enable selection of interrupts.
-	const defaultIrqSet = irqF2_F3_FIFO_RD_UNDERFLOW | irqF2_F3_FIFO_WR_OVERFLOW |
-		irqCOMMAND_ERROR | irqDATA_ERROR | irqF2_PACKET_AVAILABLE | irqF1_OVERFLOW
-	irqSet := uint16(defaultIrqSet)
-	if d.bt_mode_enabled() {
-		irqSet |= uint16(irqF1_INTR)
-	}
-	d.write16(FuncBus, whd.SPI_INTERRUPT_REGISTER, irqSet)
+	// Enable selection of interrupts. This goes to the enable register;
+	// writing it to the interrupt (status) register only clears bits.
+	// F1_INTR (Bluetooth) is left out, see defaultIrqEnable.
+	d.write16(FuncBus, whd.SPI_INTERRUPT_ENABLE_REGISTER, defaultIrqEnable)
 	return nil
 }
 
