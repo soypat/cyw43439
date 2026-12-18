@@ -129,6 +129,12 @@ func (Int Interrupts) IsDataUnavailable() bool {
 	return Int&(whd.DATA_UNAVAILABLE) != 0
 }
 
+// Errors returns the latched SPI error interrupts set in Int. They are
+// cleared by writing them back to SPI_INTERRUPT_REGISTER.
+func (Int Interrupts) Errors() Interrupts {
+	return Int & Interrupts(irqErrorBits)
+}
+
 func (Int Interrupts) String() (s string) {
 	if Int == 0 {
 		return "no interrupts"

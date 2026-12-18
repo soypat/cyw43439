@@ -305,9 +305,9 @@ func (d *Device) handle_irq(buf []uint32) (err error) {
 	if irq.IsF2Available() {
 		err = d.check_status(buf)
 	}
-	if e := uint16(irq) & irqErrorBits; err == nil && e != 0 {
+	if e := irq.Errors(); err == nil && e != 0 {
 		d.warn("irq errors, clearing", slog.Uint64("irq", uint64(e)))
-		err = d.write16(FuncBus, whd.SPI_INTERRUPT_REGISTER, e)
+		err = d.write16(FuncBus, whd.SPI_INTERRUPT_REGISTER, uint16(e))
 	}
 	return err
 }
@@ -350,9 +350,9 @@ func (d *Device) f2PacketAvail() (bool, uint16) {
 			return true, status.F2PacketLength()
 		}
 	}
-	if e := uint16(irq) & irqErrorBits; e != 0 {
+	if e := irq.Errors(); e != 0 {
 		d.warn("irq errors, clearing", slog.Uint64("irq", uint64(e)))
-		d.write16(FuncBus, whd.SPI_INTERRUPT_REGISTER, e)
+		d.write16(FuncBus, whd.SPI_INTERRUPT_REGISTER, uint16(e))
 	}
 	return false, 0
 }
