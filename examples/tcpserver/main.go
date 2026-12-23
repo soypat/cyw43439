@@ -70,6 +70,7 @@ func main() {
 		RxBuf:             make([]byte, 512),
 		TxBuf:             make([]byte, 512),
 		TxPacketQueueSize: 3,
+		RWBackoff:         cywnet.DefaultStackBackoff,
 		Logger:            connlogger,
 	})
 	conn.InternalHandler().SetLoggers(connlogger, connlogger)
