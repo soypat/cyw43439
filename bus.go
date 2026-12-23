@@ -271,6 +271,7 @@ func (d *Device) wlan_write(data []uint32, plen uint32) (err error) {
 func (d *Device) bp_read(addr uint32, data []byte) (err error) {
 	// d.trace("bp_read:start")
 	const maxTxSize = whd.BUS_SPI_MAX_BACKPLANE_TRANSFER_SIZE
+	const padWords = whd.BUS_SPI_BACKPLANE_READ_PADD_SIZE / 4
 	alignedLen := alignup(uint32(len(data)), 4)
 	data = data[:alignedLen]
 	buf := d._bpReadBuf[:]
@@ -278,8 +279,7 @@ func (d *Device) bp_read(addr uint32, data []byte) (err error) {
 	for len(data) > 0 {
 		// Calculate address and length of next write.
 		windowOffset := addr & whd.BACKPLANE_ADDR_MASK
-		windowRemaining := 0x8000 - windowOffset // windowsize - windowoffset
-		lenBytes := min(min(min(uint32(len(data)), maxTxSize), windowRemaining), bpPageRemaining(addr))
+		lenBytes := min(min(uint32(len(data)), maxTxSize), bpPageRemaining(addr))
 
 		err = d.backplane_setwindow(addr)
 		if err != nil {
@@ -290,13 +290,13 @@ func (d *Device) bp_read(addr uint32, data []byte) (err error) {
 		// heavy WLAN traffic can overflow its F1 FIFO and hang the backplane.
 		cmd := cmd_word(false, true, FuncBackplane, windowOffset|whd.SBSDIO_SB_ACCESS_2_4B_FLAG, lenBytes)
 
-		// round `buf` to word boundary, add one extra word for the response delay byte.
-		_, err = d.spi.cmd_read(cmd, buf[:(lenBytes+3)/4+1])
+		// round `buf` to word boundary, add the response delay words.
+		_, err = d.spi.cmd_read(cmd, buf[:(lenBytes+3)/4+padWords])
 		if err != nil {
 			return err
 		}
-		// when writing out the data, we skip the response-delay *word* (4 bytes).
-		copy(data[:lenBytes], buf8[4:4+lenBytes])
+		// when writing out the data, we skip the response delay.
+		copy(data[:lenBytes], buf8[4*padWords:4*padWords+lenBytes])
 		addr += lenBytes
 		data = data[lenBytes:]
 	}
@@ -326,8 +326,7 @@ func (d *Device) bp_write(addr uint32, data []byte) (err error) {
 	for err == nil && len(data) > 0 {
 		// Calculate address and length of next write to ensure transfer doesn't cross a window boundary.
 		windowOffset := addr & whd.BACKPLANE_ADDR_MASK
-		windowRemaining := 0x8000 - windowOffset // windowsize - windowoffset
-		length := min(min(min(uint32(len(data)), maxTxSize), windowRemaining), bpPageRemaining(addr))
+		length := min(min(uint32(len(data)), maxTxSize), bpPageRemaining(addr))
 		copy(buf8[:length], data[:length])
 
 		err = d.backplane_setwindow(addr)
@@ -447,7 +446,7 @@ func (d *Device) write8(fn Function, addr uint32, val uint8) error {
 // writen is primitive SPI write function for <= 4 byte writes.
 func (d *Device) writen(fn Function, addr, val, size uint32) (err error) {
 	cmd := cmd_word(true, true, fn, addr, size)
-	d.rwBuf = [2]uint32{val, 0}
+	d.rwBuf[0] = val
 	_, err = d.spi.cmd_write(cmd, d.rwBuf[:1])
 	d.lastStatusGet = time.Now()
 	return err
@@ -459,7 +458,7 @@ func (d *Device) readn(fn Function, addr, size uint32) (result uint32, err error
 	buf := d.rwBuf[:]
 	var padding uint32
 	if fn == FuncBackplane {
-		padding = 1
+		padding = whd.BUS_SPI_BACKPLANE_READ_PADD_SIZE / 4
 	}
 	_, err = d.spi.cmd_read(cmd, buf[:1+padding])
 	d.lastStatusGet = time.Now()
@@ -475,7 +474,7 @@ func (d *Device) read32_swapped(fn Function, addr uint32) uint32 {
 }
 func (d *Device) write32_swapped(fn Function, addr uint32, value uint32) {
 	cmd := cmd_word(true, true, fn, addr, 4)
-	d.rwBuf = [2]uint32{swap16(value), 0}
+	d.rwBuf[0] = swap16(value)
 	d.spi.cmd_write(swap16(cmd), d.rwBuf[:1])
 }
 
@@ -517,6 +516,7 @@ func cmd_word(write, autoInc bool, fn Function, addr uint32, sz uint32) uint32 {
 }
 
 // bpPageRemaining returns the number of bytes from addr to the next 4KB boundary.
-// Backplane transfers must not cross one; the C driver (cybt_mem_read, cybt_mem_write)
-// splits transfers there too.
+// Backplane transfers must not cross one; pico-sdk's cybt_shared_bus_driver.c
+// (cybt_mem_read, cybt_mem_write) splits transfers there too. The 32KB backplane
+// window ends on such a boundary as well.
 func bpPageRemaining(addr uint32) uint32 { return 0x1000 - addr&0xFFF }
