@@ -107,7 +107,7 @@ func main() {
 
 	// Create and register TCP listener.
 	var listener tcp.Listener
-	err = listener.Reset(listenPort, tcpPool)
+	err = listener.Reset(listenPort, tcpPool, stack.ListenerISS())
 	if err != nil {
 		panic("listener reset:" + err.Error())
 	}
@@ -116,7 +116,7 @@ func main() {
 		panic("listener register:" + err.Error())
 	}
 
-	addr := ipv4.String(dhcpResults.AssignedAddr4)
+	addr := ipv4.String(dhcpResults.Addr().Addr())
 	logger.Info("listening",
 		slog.String("addr", "http://"+addr+":"+strconv.Itoa(listenPort)),
 	)

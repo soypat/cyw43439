@@ -13,6 +13,7 @@ import (
 
 	"github.com/soypat/cyw43439"
 	"github.com/soypat/lneto"
+	"github.com/soypat/lneto/dhcp/dhcpv4"
 	"github.com/soypat/lneto/dns"
 	"github.com/soypat/lneto/dns/mdns"
 	"github.com/soypat/lneto/x/xnet"
@@ -161,33 +162,38 @@ type DHCPConfig struct {
 	RequestedAddr netip.Addr
 }
 
-func (stack *Stack) SetupWithDHCP(cfg DHCPConfig) (dhcpResults *xnet.DHCPResults, err error) {
+func (stack *Stack) SetupWithDHCP(cfg DHCPConfig) (lease *dhcpv4.Lease, err error) {
 	var reqaddr [4]byte
 	if cfg.RequestedAddr.IsValid() {
 		if !cfg.RequestedAddr.Is4() {
-			return dhcpResults, errors.New("IPV6 DHCP unsupported")
+			return nil, errors.New("IPV6 DHCP unsupported")
 		}
 		reqaddr = cfg.RequestedAddr.As4()
 	}
 
 	lstack := stack.StackAsync()
 	rstack := lstack.StackRetrying(DefaultStackBackoff)
-	dhcpResults, err = rstack.DoDHCPv4(reqaddr, 3*time.Second, 3)
+	lease = new(dhcpv4.Lease)
+	err = rstack.DoDHCPv4(context.Background(), lease, xnet.DHCPv4Config{RequestedAddr: reqaddr}, 3*time.Second, 3)
 	if err != nil {
-		return dhcpResults, err
+		return nil, err
 	}
-	err = lstack.AssimilateDHCPResults(dhcpResults)
+	err = lstack.AssimilateDHCPv4(lease)
 	if err != nil {
 		panic(err)
 	}
+	router, ok := lease.RouterAddr()
+	if !ok {
+		return nil, errors.New("DHCP lease has no router")
+	}
 
 	// Set the router hardware address as the gateway. Defaults to this address.
-	gatewayHW, err := rstack.DoResolveHardwareAddress6(dhcpResults.Router, 500*time.Millisecond, 4)
+	gatewayHW, err := rstack.DoResolveHardwareAddress6(netip.AddrFrom4(router), 500*time.Millisecond, 4)
 	if err != nil {
 		panic(err)
 	}
 	lstack.SetGatewayHardwareAddr(gatewayHW)
-	return dhcpResults, nil
+	return lease, nil
 }
 
 func (stack *Stack) logerr(msg string, attrs ...slog.Attr) {

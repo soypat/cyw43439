@@ -12,4 +12,4 @@ require (
 	golang.org/x/exp v0.0.0-20240808152545-0cdaa3abc0fa
 )
 
-require github.com/soypat/lneto v0.4.0
+require github.com/soypat/lneto v0.4.1-0.20261226205222-5bcd6356c074

@@ -51,12 +51,12 @@ func main() {
 	if err != nil {
 		panic("DHCP failed:" + err.Error())
 	}
-	logger.Info("DHCP complete", slog.String("addr", ipv4.String(dhcpResults.AssignedAddr4)))
+	logger.Info("DHCP complete", slog.String("addr", ipv4.String(dhcpResults.Addr().Addr())))
 
 	stack := cystack.StackAsync()
 	rstack := stack.StackRetrying(cywnet.DefaultStackBackoff)
 	// DNS lookup for NTP server.
-	logger.Info("resolving NTP host", slog.String("host", ntpHost), slog.Any("dnssv", dhcpResults.DNSServers))
+	logger.Info("resolving NTP host", slog.String("host", ntpHost), slog.Any("dnssv", dhcpResults.AppendDNSServers(nil)))
 	var addrs [1]netip.Addr // we only get first address.
 	n, err := rstack.DoLookupIP(addrs[:], ntpName, 5*time.Second, 3)
 	if err != nil && n == 0 { // Do not fail on address written! We only need 1 address.
