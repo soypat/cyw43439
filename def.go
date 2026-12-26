@@ -232,7 +232,11 @@ const (
 	// left pending keeps the chip signalling on the data line it shares with the bus.
 	defaultIrqEnable = uint16(irqF2_F3_FIFO_RD_UNDERFLOW | irqF2_F3_FIFO_WR_OVERFLOW |
 		irqCOMMAND_ERROR | irqDATA_ERROR | irqF2_PACKET_AVAILABLE | irqF1_OVERFLOW)
-	// irqErrorBits are the latched SPI error interrupts, cleared by writing a 1.
+	// irqErrorBits are the SPI error interrupts, all written with a 1 to clear them.
+	// On a Pico W, DATA_UNAVAILABLE and F1_OVERFLOW stay set until that write (the
+	// datasheet, table 6, lists F1_OVERFLOW as read-only), while
+	// F2_F3_FIFO_RD_UNDERFLOW also goes away by itself. The others are untested or
+	// unclear; writing a 1 to them matches cyw43-driver.
 	irqErrorBits = uint16(irqDATA_UNAVAILABLE | irqF2_F3_FIFO_RD_UNDERFLOW | irqF2_F3_FIFO_WR_OVERFLOW |
 		irqCOMMAND_ERROR | irqDATA_ERROR | irqF1_OVERFLOW)
 )
