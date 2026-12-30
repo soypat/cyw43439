@@ -54,7 +54,7 @@ func main() {
 	if err != nil {
 		panic("DHCP failed:" + err.Error())
 	}
-	logger.Info("DHCP complete", slog.String("addr", ipv4.String(dhcpResults.AssignedAddr4)))
+	logger.Info("DHCP complete", slog.String("addr", ipv4.String(dhcpResults.Addr().Addr())))
 
 	stack := cystack.StackAsync()
 	addr := stack.Addr4()

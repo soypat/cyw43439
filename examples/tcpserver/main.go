@@ -60,7 +60,7 @@ func main() {
 	}
 	stack := cystack.StackAsync()
 	gatewayHW := stack.GatewayHardwareAddr()
-	println("dhcp addr:", ipv4.String(dhcpResults.AssignedAddr4), "routerhw:", ethernet.String(gatewayHW))
+	println("dhcp addr:", ipv4.String(dhcpResults.Addr().Addr()), "routerhw:", ethernet.String(gatewayHW))
 	var buf [512]byte
 	var conn tcp.Conn
 	connlogger := slog.New(slog.NewTextHandler(machine.Serial, &slog.HandlerOptions{

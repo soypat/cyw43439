@@ -68,7 +68,7 @@ func main() {
 	if err != nil {
 		panic("DHCP failed:" + err.Error())
 	}
-	logger.Info("DHCP complete", slog.String("addr", ipv4.String(dhcpResults.AssignedAddr4)))
+	logger.Info("DHCP complete", slog.String("addr", ipv4.String(dhcpResults.Addr().Addr())))
 
 	svAddr, err := netip.ParseAddrPort(serverAddrStr)
 	if err != nil {

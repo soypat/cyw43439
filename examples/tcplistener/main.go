@@ -62,7 +62,7 @@ func main() {
 	}
 	stack := cystack.StackAsync()
 	gatewayHW := stack.GatewayHardwareAddr()
-	println("dhcp addr:", ipv4.String(dhcpResults.AssignedAddr4), "routerhw:", ethernet.String(gatewayHW))
+	println("dhcp addr:", ipv4.String(dhcpResults.Addr().Addr()), "routerhw:", ethernet.String(gatewayHW))
 	// tracelog can log very verbose output to debug low level bugs in lneto.
 	// traceLog := slog.New(slog.NewTextHandler(machine.Serial, &slog.HandlerOptions{
 	// 	Level: slog.LevelDebug - 2,
@@ -82,7 +82,7 @@ func main() {
 		panic(err)
 	}
 	var listener tcp.Listener
-	err = listener.Reset(ourPort, tcpPool)
+	err = listener.Reset(ourPort, tcpPool, stack.ListenerISS())
 	if err != nil {
 		panic(err)
 	}
