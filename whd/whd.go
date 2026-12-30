@@ -410,7 +410,8 @@ const (
 
 const (
 	BUS_SPI_MAX_BACKPLANE_TRANSFER_SIZE = 64 // Max packet size on F1
-	BUS_SPI_BACKPLANE_READ_PADD_SIZE    = 4
+	// Response delay of backplane (F1) reads, cyw43-driver CYW43_BACKPLANE_READ_PAD_LEN_BYTES.
+	BUS_SPI_BACKPLANE_READ_PADD_SIZE = 16
 
 	SPI_FRAME_CONTROL = 0x1000D
 )

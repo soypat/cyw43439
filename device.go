@@ -79,12 +79,12 @@ type Device struct {
 	mac             [6]byte
 	eventmask       eventMask
 	// uint32 buffers to ensure alignment of buffers.
-	rwBuf         [2]uint32        // rwBuf used for read* and write* functions.
-	_sendIoctlBuf [2048 / 4]uint32 // _sendIoctlBuf used only in sendIoctl and tx.
-	_iovarBuf     [2048 / 4]uint32 // _iovarBuf used in get_iovar*, set_iovar* and write_backplane calls.
-	_rxBuf        [2048 / 4]uint32 // Used in check_status->rx calls and handle_irq.
+	rwBuf         [1 + whd.BUS_SPI_BACKPLANE_READ_PADD_SIZE/4]uint32 // rwBuf used for read* and write* functions: a word plus the response delay.
+	_sendIoctlBuf [2048 / 4]uint32                                   // _sendIoctlBuf used only in sendIoctl and tx.
+	_iovarBuf     [2048 / 4]uint32                                   // _iovarBuf used in get_iovar*, set_iovar* and write_backplane calls.
+	_rxBuf        [2048 / 4]uint32                                   // Used in check_status->rx calls and handle_irq.
 	// _bpReadBuf is used in bp_read. A local buffer there escapes to the heap.
-	_bpReadBuf [whd.BUS_SPI_MAX_BACKPLANE_TRANSFER_SIZE/4 + 1]uint32
+	_bpReadBuf [(whd.BUS_SPI_MAX_BACKPLANE_TRANSFER_SIZE + whd.BUS_SPI_BACKPLANE_READ_PADD_SIZE) / 4]uint32
 	// We define headers in the Device struct to alleviate stack growth. Also used along with _sendIoctlBuf
 	lastSDPCMHeader whd.SDPCMHeader
 	auxCDCHeader    whd.CDCHeader
