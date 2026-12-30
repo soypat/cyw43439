@@ -72,6 +72,7 @@ func main() {
 		RxBuf:             make([]byte, tcpbufsize),
 		TxBuf:             make([]byte, tcpbufsize),
 		TxPacketQueueSize: 3,
+		RWBackoff:         cywnet.DefaultStackBackoff,
 	})
 	if err != nil {
 		panic("conn configure:" + err.Error())

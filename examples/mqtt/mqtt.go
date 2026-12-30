@@ -95,6 +95,7 @@ func main() {
 		RxBuf:             make([]byte, tcpbufsize),
 		TxBuf:             make([]byte, tcpbufsize),
 		TxPacketQueueSize: 3,
+		RWBackoff:         cywnet.DefaultStackBackoff,
 		Logger:            logger,
 	})
 	if err != nil {
