@@ -232,7 +232,9 @@ const (
 	// left pending keeps the chip signalling on the data line it shares with the bus.
 	defaultIrqEnable = uint16(irqF2_F3_FIFO_RD_UNDERFLOW | irqF2_F3_FIFO_WR_OVERFLOW |
 		irqCOMMAND_ERROR | irqDATA_ERROR | irqF2_PACKET_AVAILABLE | irqF1_OVERFLOW)
-	// irqErrorBits are the latched SPI error interrupts, cleared by writing a 1.
+	// irqErrorBits are the SPI error interrupts, cleared by writing a 1.
+	// On a Pico W, RD_UNDERFLOW also clears by itself; WR_OVERFLOW,
+	// COMMAND_ERROR and DATA_ERROR are unconfirmed.
 	irqErrorBits = uint16(irqDATA_UNAVAILABLE | irqF2_F3_FIFO_RD_UNDERFLOW | irqF2_F3_FIFO_WR_OVERFLOW |
 		irqCOMMAND_ERROR | irqDATA_ERROR | irqF1_OVERFLOW)
 )
